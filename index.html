@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sagun ❤️ Akhil</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:linear-gradient(145deg,#160817,#310d29,#090b18);
+ color:white;min-height:100vh;
+ display:flex;align-items:center;justify-content:center;
+ padding:15px
+}
+.app{
+ width:100%;max-width:440px;height:90vh;max-height:780px;
+ background:#160f20;border:1px solid #63304f;
+ border-radius:25px;overflow:hidden;
+ display:flex;flex-direction:column;
+ box-shadow:0 0 35px #e83e8c22
+}
+header{text-align:center;padding:18px;background:#281329}
+header h2{margin:0;color:#ff91c4}
+header p{margin:7px 0 0;color:#d6b8cf;font-size:12px}
+.welcome{text-align:center;padding:15px 12px 8px}
+.welcome h3{color:#ff9acb;margin:5px}
+.welcome p{font-size:13px;color:#d7c4d5}
+#messages{flex:1;overflow-y:auto;padding:15px}
+.msg{padding:12px 15px;margin:10px 0;max-width:85%;
+ border-radius:17px;line-height:1.5;font-size:14px;white-space:pre-wrap}
+.sagun{background:#56304f;margin-left:auto;border-bottom-right-radius:4px}
+.akhil{background:#30263d;margin-right:auto;border-bottom-left-radius:4px}
+.sender{font-size:10px;color:#ffabd0;margin-bottom:4px}
+form{display:flex;gap:8px;padding:12px;background:#241629}
+input{flex:1;min-width:0;padding:14px;border:1px solid #70415f;
+ border-radius:25px;background:#120d19;color:white;outline:none}
+button{border:0;border-radius:25px;background:#ed579d;color:white;
+ padding:0 19px;font-weight:bold}
+.note{text-align:center;font-size:10px;color:#bda6bb;padding:7px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h2>❤️ Sagun & Akhil ❤️</h2>
+<p>Distance doesn't matter when hearts are connected</p>
+</header>
+<div class="welcome">
+<h3>Welcome Sagun 🥰</h3>
+<p>Ye chhoti si duniya tumhare liye hai ❤️</p>
+</div>
+<div id="messages"></div>
+<form id="chatForm">
+<input id="messageInput" placeholder="Akhil ko kuch bolo..." autocomplete="off">
+<button type="submit">Send</button>
+</form>
+<div class="note">AI-generated replies in Akhil's style ❤️</div>
+</div>
+<script>
+const messages=document.getElementById("messages");
+const input=document.getElementById("messageInput");
+let history=JSON.parse(localStorage.getItem("sagunChat")||"[]");
+
+function showMessage(sender,text){
+ const div=document.createElement("div");
+ div.className="msg "+(sender==="Sagun"?"sagun":"akhil");
+ const name=document.createElement("div");
+ name.className="sender";
+ name.textContent=sender==="Sagun"?"Sagun":"AI Akhil";
+ const content=document.createElement("div");
+ content.textContent=text;
+ div.append(name,content);
+ messages.appendChild(div);
+ messages.scrollTop=messages.scrollHeight;
+}
+function save(){
+ localStorage.setItem("sagunChat",JSON.stringify(history));
+}
+function reply(text){
+ const t=text.toLowerCase();
+ if(t.includes("haal")||t.includes("kaise ho"))
+ return "Main bilkul badhiya hoon meri jaan ❤️ Tum batao kaisi ho? Apna khayal rakha karo 🥰";
+ if(t.includes("miss")||t.includes("yaad"))
+ return "Mujhe bhi tumhari bahut yaad aati hai Sagun ❤️ Kaash abhi tumhare paas hota";
+ if(t.includes("love")||t.includes("pyaar"))
+ return "Tum mere liye bahut special ho ❤️ Hamesha khush rehna meri jaan";
+ if(t.includes("good night")||t.includes("gn"))
+ return "Good night meri jaan ❤️ Achhe se sona aur apna khayal rakhna. Sweet dreams 🥰";
+ if(t.includes("good morning")||t.includes("gm"))
+ return "Good morning meri pyari Sagun ❤️ Tumhara din bahut achha ho";
+ if(t.includes("khana")||t.includes("khaya"))
+ return "Haan meri jaan, tumne khana khaya? Time se khaya karo aur apna dhyan rakho ❤️";
+ return "Sagun ❤️ Tumhari har baat mere liye important hai. Mujhe aur batao, main sun raha hoon 🥰";
+}
+history.forEach(m=>showMessage(m.sender,m.text));
+if(!history.length){
+ const welcome={sender:"Akhil",text:"Hello meri Sagun ❤️ Kaisi ho? Aaj apne din ke baare mein batao 🥰"};
+ history.push(welcome);save();showMessage(welcome.sender,welcome.text);
+}
+document.getElementById("chatForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const text=input.value.trim();
+ if(!text)return;
+ history.push({sender:"Sagun",text});
+ showMessage("Sagun",text);save();input.value="";
+ setTimeout(()=>{
+ const answer={sender:"Akhil",text:reply(text)};
+ history.push(answer);showMessage(answer.sender,answer.text);save();
+ },600);
+});
+</script>
+</body>
+</html>
