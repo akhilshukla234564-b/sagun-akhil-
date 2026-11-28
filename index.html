@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -11,14 +10,12 @@ body{
  margin:0;font-family:Arial,sans-serif;
  background:linear-gradient(145deg,#160817,#310d29,#090b18);
  color:white;min-height:100vh;
- display:flex;align-items:center;justify-content:center;
- padding:15px
+ display:flex;align-items:center;justify-content:center;padding:15px
 }
 .app{
  width:100%;max-width:440px;height:90vh;max-height:780px;
- background:#160f20;border:1px solid #63304f;
- border-radius:25px;overflow:hidden;
- display:flex;flex-direction:column;
+ background:#160f20;border:1px solid #63304f;border-radius:25px;
+ overflow:hidden;display:flex;flex-direction:column;
  box-shadow:0 0 35px #e83e8c22
 }
 header{text-align:center;padding:18px;background:#281329}
@@ -38,6 +35,7 @@ input{flex:1;min-width:0;padding:14px;border:1px solid #70415f;
  border-radius:25px;background:#120d19;color:white;outline:none}
 button{border:0;border-radius:25px;background:#ed579d;color:white;
  padding:0 19px;font-weight:bold}
+button:disabled{opacity:.6}
 .note{text-align:center;font-size:10px;color:#bda6bb;padding:7px}
 </style>
 </head>
@@ -54,14 +52,26 @@ button{border:0;border-radius:25px;background:#ed579d;color:white;
 <div id="messages"></div>
 <form id="chatForm">
 <input id="messageInput" placeholder="Akhil ko kuch bolo..." autocomplete="off">
-<button type="submit">Send</button>
+<button id="sendBtn" type="submit">Send</button>
 </form>
 <div class="note">AI-generated replies in Akhil's style ❤️</div>
 </div>
+
 <script>
+const WORKER_URL="https://sagun-ai-chat.akhil42664.workers.dev";
 const messages=document.getElementById("messages");
 const input=document.getElementById("messageInput");
-let history=JSON.parse(localStorage.getItem("sagunChat")||"[]");
+const sendBtn=document.getElementById("sendBtn");
+
+let history=[];
+try{
+ history=JSON.parse(localStorage.getItem("sagunChat")||"[]");
+ if(!Array.isArray(history))history=[];
+}catch(e){history=[];}
+
+function save(){
+ localStorage.setItem("sagunChat",JSON.stringify(history));
+}
 
 function showMessage(sender,text){
  const div=document.createElement("div");
@@ -74,42 +84,78 @@ function showMessage(sender,text){
  div.append(name,content);
  messages.appendChild(div);
  messages.scrollTop=messages.scrollHeight;
+ return div;
 }
-function save(){
- localStorage.setItem("sagunChat",JSON.stringify(history));
-}
-function reply(text){
- const t=text.toLowerCase();
- if(t.includes("haal")||t.includes("kaise ho"))
- return "Main bilkul badhiya hoon meri jaan ❤️ Tum batao kaisi ho? Apna khayal rakha karo 🥰";
- if(t.includes("miss")||t.includes("yaad"))
- return "Mujhe bhi tumhari bahut yaad aati hai Sagun ❤️ Kaash abhi tumhare paas hota";
- if(t.includes("love")||t.includes("pyaar"))
- return "Tum mere liye bahut special ho ❤️ Hamesha khush rehna meri jaan";
- if(t.includes("good night")||t.includes("gn"))
- return "Good night meri jaan ❤️ Achhe se sona aur apna khayal rakhna. Sweet dreams 🥰";
- if(t.includes("good morning")||t.includes("gm"))
- return "Good morning meri pyari Sagun ❤️ Tumhara din bahut achha ho";
- if(t.includes("khana")||t.includes("khaya"))
- return "Haan meri jaan, tumne khana khaya? Time se khaya karo aur apna dhyan rakho ❤️";
- return "Sagun ❤️ Tumhari har baat mere liye important hai. Mujhe aur batao, main sun raha hoon 🥰";
-}
+
 history.forEach(m=>showMessage(m.sender,m.text));
+
 if(!history.length){
- const welcome={sender:"Akhil",text:"Hello meri Sagun ❤️ Kaisi ho? Aaj apne din ke baare mein batao 🥰"};
- history.push(welcome);save();showMessage(welcome.sender,welcome.text);
+ const welcome={
+  sender:"Akhil",
+  text:"Hello meri Sagun ❤️ Kaisi ho? Aaj apne din ke baare mein batao 🥰"
+ };
+ history.push(welcome);
+ save();
+ showMessage(welcome.sender,welcome.text);
 }
-document.getElementById("chatForm").addEventListener("submit",e=>{
+
+document.getElementById("chatForm").addEventListener("submit",async e=>{
  e.preventDefault();
+
  const text=input.value.trim();
  if(!text)return;
- history.push({sender:"Sagun",text});
- showMessage("Sagun",text);save();input.value="";
- setTimeout(()=>{
- const answer={sender:"Akhil",text:reply(text)};
- history.push(answer);showMessage(answer.sender,answer.text);save();
- },600);
+
+ const userMessage={sender:"Sagun",text:text};
+ history.push(userMessage);
+ showMessage("Sagun",text);
+ save();
+
+ input.value="";
+ sendBtn.disabled=true;
+ sendBtn.textContent="...";
+
+ const typing=showMessage("Akhil","Akhil reply kar raha hai... ❤️");
+
+ try{
+  const firstUserIndex=history.findIndex(m=>m.sender==="Sagun");
+  const conversation=history.slice(firstUserIndex)
+   .map(m=>({sender:m.sender,text:m.text}));
+
+  const response=await fetch(WORKER_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({history:conversation})
+  });
+
+  const data=await response.json();
+
+  if(!response.ok)throw new Error(data.error||"Server error");
+  if(!data.reply)throw new Error("Reply nahi mila");
+
+  typing.remove();
+
+  const answer={sender:"Akhil",text:data.reply};
+  history.push(answer);
+  showMessage(answer.sender,answer.text);
+  save();
+
+ }catch(error){
+  typing.remove();
+  const answer={
+   sender:"Akhil",
+   text:"Abhi reply nahi aa pa raha hai meri jaan ❤️ Thodi der baad try karna."
+  };
+  history.push(answer);
+  showMessage(answer.sender,answer.text);
+  save();
+  console.error(error);
+ }finally{
+  sendBtn.disabled=false;
+  sendBtn.textContent="Send";
+  input.focus();
+ }
 });
 </script>
 </body>
 </html>
+
